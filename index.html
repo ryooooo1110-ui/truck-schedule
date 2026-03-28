@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トラックスケジュール管理</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif; background: #fff; color: #333; }
+
+/* Header */
+.header { background: #fff; border-bottom: 2px solid #e0e0e0; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+.header h1 { font-size: 20px; font-weight: 700; }
+.header-actions { display: flex; gap: 10px; align-items: center; }
+.lang-btn { padding: 6px 14px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; font-size: 13px; }
+.lang-btn:hover { background: #f5f5f5; }
+.nav-tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; background: #fff; padding: 0 20px; }
+.nav-tab { padding: 10px 20px; cursor: pointer; border-bottom: 3px solid transparent; font-size: 14px; font-weight: 500; color: #666; transition: all 0.2s; }
+.nav-tab:hover { color: #333; background: #f9f9f9; }
+.nav-tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+
+/* Buttons */
+.btn { padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+.btn-primary { background: #1a73e8; color: #fff; }
+.btn-primary:hover { background: #1557b0; }
+.btn-secondary { background: #f1f3f4; color: #333; }
+.btn-secondary:hover { background: #e0e0e0; }
+.btn-danger { background: #ea4335; color: #fff; }
+.btn-danger:hover { background: #c5221f; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-translate { padding: 4px 8px; font-size: 11px; background: #e8f0fe; color: #1a73e8; border: 1px solid #1a73e8; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.btn-translate:hover { background: #d2e3fc; }
+.btn-translate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Toolbar */
+.toolbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; flex-wrap: wrap; gap: 10px; }
+.toolbar-left { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sort-select { padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: #fff; }
+
+/* Color badges */
+.badge-sale { background: #e8f0fe; color: #1a73e8; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-repair { background: #fce8e6; color: #ea4335; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-paint { background: #fff3e0; color: #e65100; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.assignee-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.assignee-sowda { background: #4285f4; }
+.assignee-koshimura { background: #34a853; }
+.assignee-net { background: #fbbc04; }
+
+/* Vehicle List */
+.vehicle-list { padding: 0 20px 20px; }
+.vehicle-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: box-shadow 0.2s; display: flex; gap: 16px; align-items: flex-start; }
+.vehicle-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.vehicle-card-image { width: 120px; height: 80px; border-radius: 6px; object-fit: cover; background: #f1f3f4; display: flex; align-items: center; justify-content: center; color: #999; font-size: 12px; flex-shrink: 0; overflow: hidden; }
+.vehicle-card-image img { width: 100%; height: 100%; object-fit: cover; }
+.vehicle-card-body { flex: 1; min-width: 0; }
+.vehicle-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+.vehicle-card-title { font-size: 16px; font-weight: 600; }
+.vehicle-card-info { display: flex; gap: 16px; font-size: 13px; color: #666; flex-wrap: wrap; }
+.vehicle-card-info span { white-space: nowrap; }
+.progress-bar-container { margin-top: 10px; }
+.progress-bar-bg { background: #e0e0e0; border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+.progress-text { font-size: 11px; color: #888; margin-top: 3px; }
+.date-meta { font-size: 11px; color: #bbb; margin-top: 4px; }
+
+/* Calendar Gantt */
+.calendar-container { padding: 0 20px 20px; overflow-x: auto; }
+.calendar-header { display: flex; align-items: center; gap: 16px; padding: 16px 20px; }
+.calendar-nav { display: flex; align-items: center; gap: 10px; }
+.calendar-nav button { padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; font-size: 14px; }
+.calendar-nav button:hover { background: #f5f5f5; }
+.calendar-week-label { font-size: 16px; font-weight: 600; }
+
+.gantt-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+.gantt-table th { background: #f8f9fa; padding: 10px 8px; text-align: center; font-size: 13px; font-weight: 600; border: 1px solid #e0e0e0; }
+.gantt-table th.today-col { background: #e8f0fe; }
+.gantt-table td { border: 1px solid #e0e0e0; padding: 0; height: 48px; vertical-align: middle; }
+.gantt-table td.today-col { background: #f5f8ff; }
+.gantt-vehicle-cell { padding: 8px 10px; font-size: 13px; white-space: nowrap; min-width: 180px; background: #fff; cursor: pointer; }
+.gantt-vehicle-cell:hover { background: #f9f9f9; }
+.gantt-vehicle-name { font-weight: 600; font-size: 13px; }
+.gantt-vehicle-meta { font-size: 11px; color: #888; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+.gantt-bar-cell { position: relative; }
+.gantt-bar { position: absolute; top: 8px; bottom: 8px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; font-weight: 600; min-width: 2px; cursor: pointer; overflow: hidden; }
+.gantt-bar-progress { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px 0 0 4px; opacity: 0.7; }
+.gantt-bar-text { position: relative; z-index: 1; padding: 0 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+
+/* Modal */
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+.modal { background: #fff; border-radius: 12px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+.modal-header { padding: 20px 24px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h2 { font-size: 18px; }
+.modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #666; padding: 4px; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid #e0e0e0; display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Form */
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #555; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-row { display: flex; gap: 16px; }
+.form-row .form-group { flex: 1; }
+
+/* Type checkboxes */
+.type-checkbox-group { display: flex; gap: 16px; flex-wrap: wrap; }
+.type-checkbox-label { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 6px 14px; border: 1px solid #ccc; border-radius: 20px; font-size: 13px; transition: all 0.2s; user-select: none; }
+.type-checkbox-label:hover { border-color: #999; }
+.type-checkbox-label.checked-sale { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+.type-checkbox-label.checked-repair { background: #fce8e6; border-color: #ea4335; color: #ea4335; }
+.type-checkbox-label.checked-paint { background: #fff3e0; border-color: #e65100; color: #e65100; }
+.type-checkbox-label input { display: none; }
+
+/* Template selector */
+.template-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.template-item { padding: 6px 14px; border: 1px solid #ccc; border-radius: 20px; font-size: 13px; cursor: pointer; transition: all 0.2s; user-select: none; }
+.template-item.selected { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+.template-item:hover { border-color: #1a73e8; }
+
+/* Checklist */
+.checklist { list-style: none; }
+.checklist-item { display: flex; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #f0f0f0; gap: 8px; }
+.checklist-item input[type="checkbox"] { margin-top: 3px; width: 16px; height: 16px; cursor: pointer; }
+.checklist-label { font-size: 14px; flex: 1; }
+.checklist-label.completed { text-decoration: line-through; color: #999; }
+.checklist-sub { margin-left: 28px; }
+.checklist-note { font-size: 12px; color: #666; margin-top: 2px; }
+.checklist-note input { padding: 2px 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; width: 200px; }
+.add-task-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.add-task-row input { flex: 1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+
+/* Custom task with translation */
+.custom-task-item { display: flex; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0f0f0; gap: 6px; }
+.custom-task-labels { flex: 1; font-size: 13px; }
+.custom-task-en { color: #888; font-size: 12px; }
+
+/* Detail view */
+.detail-header { display: flex; gap: 20px; margin-bottom: 20px; }
+.detail-image { width: 200px; height: 140px; border-radius: 8px; background: #f1f3f4; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #999; flex-shrink: 0; }
+.detail-image img { width: 100%; height: 100%; object-fit: cover; }
+.detail-info { flex: 1; }
+.detail-info h3 { font-size: 18px; margin-bottom: 8px; }
+.detail-info-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 14px; }
+.detail-info-grid dt { color: #888; font-weight: 500; }
+.detail-info-grid dd { color: #333; }
+.section-title { font-size: 15px; font-weight: 600; margin: 20px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #e0e0e0; }
+.status-summary { display: flex; gap: 16px; margin-bottom: 16px; }
+.status-box { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+.status-box.done { background: #e6f4ea; color: #137333; }
+.status-box.pending { background: #fce8e6; color: #c5221f; }
+
+/* Image upload */
+.image-upload { border: 2px dashed #ccc; border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; transition: border-color 0.2s; position: relative; }
+.image-upload:hover { border-color: #1a73e8; }
+.image-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.image-upload img { max-width: 100%; max-height: 150px; object-fit: contain; }
+
+/* Filter button */
+.filter-btn { padding: 5px 12px; border: 1px solid #ccc; border-radius: 20px; font-size: 12px; cursor: pointer; background: #fff; transition: all 0.2s; }
+.filter-btn:hover { border-color: #999; }
+.filter-btn.active { background: #fff3e0; border-color: #e65100; color: #e65100; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .header { flex-direction: column; gap: 8px; }
+  .header h1 { font-size: 16px; }
+  .nav-tabs { overflow-x: auto; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .form-row { flex-direction: column; gap: 0; }
+  .vehicle-card { flex-direction: column; }
+  .vehicle-card-image { width: 100%; height: 160px; }
+  .detail-header { flex-direction: column; }
+  .detail-image { width: 100%; height: 200px; }
+  .gantt-table { min-width: 600px; }
+  .vehicle-card-info { flex-direction: column; gap: 4px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ==================== i18n ====================
+const translations = {
+  ja: {
+    appTitle: 'トラックスケジュール管理',
+    vehicleList: '車体一覧',
+    weeklyCalendar: '週間カレンダー',
+    addVehicle: '新規登録',
+    sortBy: '並び替え',
+    sortDeliveryDate: '納車予定日順',
+    sortNewest: '新着順',
+    sortAssignee: '担当順',
+    sortType: '種別順',
+    sale: '販売',
+    repair: '修理',
+    paint: '塗装',
+    assignee: '担当者',
+    customer: '販売先',
+    deliveryDate: '納車予定日',
+    manufacturer: 'メーカー',
+    chassisNumber: '車体番号/ナンバープレート',
+    type: '種別',
+    image: '車両画像',
+    uploadImage: 'クリックまたはドラッグで画像をアップロード',
+    changeImage: '画像を変更',
+    shakenDoc: '車検証',
+    businessCard: '名刺/販売店情報',
+    uploadFile: 'クリックでファイルをアップロード',
+    changeFile: 'ファイルを変更',
+    viewFile: '表示',
+    searchPlaceholder: '車体番号で検索...',
+    templateItems: 'テンプレート項目を選択',
+    checklist: 'チェックリスト',
+    addTask: '項目を追加',
+    add: '追加',
+    save: '保存',
+    cancel: 'キャンセル',
+    delete: '削除',
+    edit: '編集',
+    close: '閉じる',
+    completed: '完了',
+    incomplete: '未完了',
+    noVehicles: '登録された車両はありません',
+    confirmDelete: 'この車両を削除してもよろしいですか？',
+    today: '今日',
+    note: '備考',
+    notes: '備考',
+    inspectionDate: '車検予約日',
+    registrationDeadline: '名義変更期限',
+    certificateDeadline: '指定書期限',
+    progress: '進捗',
+    translateToEn: 'EN翻訳',
+    translating: '翻訳中...',
+    customTaskPlaceholder: '日本語で項目名を入力',
+    delivered: '納車済み',
+    deliverBtn: '納車完了',
+    confirmDeliver: 'この車両を納車済みにしますか？',
+    deliveredList: '納車済み一覧',
+    restoreBtn: '戻す',
+    noDelivered: '納車済みの車両はありません',
+    deliveredDate: '納車日',
+    registeredDate: '登録日',
+    completedDate: '納車完了日',
+    filterPaint: '塗装あり',
+    paintColor: '塗装色',
+    referencePhoto: '参考車両写真',
+    uploadRefPhoto: 'クリックで参考写真をアップロード',
+    changeRefPhoto: '参考写真を変更',
+    paintComplete: '塗装完了',
+    sun: '日', mon: '月', tue: '火', wed: '水', thu: '木', fri: '金', sat: '土',
+    tpl_centersheet: 'センターシート張り替え',
+    tpl_centersheet_order: 'センターシート発注',
+    tpl_battery: 'バッテリー交換',
+    tpl_battery_order: 'バッテリー発注',
+    tpl_oil: 'オイルチェック',
+    tpl_checklamp: 'チェックランプ確認',
+    tpl_chrome: 'メッキパーツ取り付け',
+    tpl_chrome_bumper: 'メッキバンパー',
+    tpl_chrome_grill: 'メッキグリル',
+    tpl_chrome_corner: 'メッキコーナーパネル',
+    tpl_chrome_headlight: 'メッキヘッドライトベゼル',
+    tpl_chrome_fog: 'メッキフォグランプカバー',
+    tpl_chrome_mirror_stay: 'メッキミラーステー',
+    tpl_chrome_mirror_cover: 'メッキミラーカバー',
+    tpl_chrome_door_handle: 'メッキドアハンドル',
+    tpl_chrome_door_garnish: 'メッキドアガーニッシュ',
+    tpl_chrome_fender: 'メッキフェンダーパネル',
+    tpl_chrome_pillar: 'メッキピラーパネル',
+    tpl_chrome_window: 'メッキウインドウモール',
+    tpl_chrome_front_group: 'フロントまわり',
+    tpl_chrome_door_group: 'ドア・キャブまわり',
+    tpl_inspection: '車検取得',
+    tpl_registration: '名義変更',
+    tpl_certificate: '指定書',
+    tpl_etc: 'ETCセットアップ',
+    tpl_tachograph: 'アナタコ',
+    tpl_wheelchock: '輪止め',
+    tpl_transport: '陸送手配',
+    tpl_transport_company: '陸送会社',
+    tpl_transport_pickup_date: '引き取り日',
+    tpl_transport_pickup_time: '引き取り時間',
+    tpl_interior: '内装洗車',
+    tpl_exterior: '外装洗車',
+    pickupDate: '引き取り日',
+    pickupTime: '引き取り時間',
+    mechanicProgress: '整備士 進捗',
+    officeProgress: '事務員 進捗',
+  },
+  en: {
+    appTitle: 'Truck Schedule Manager',
+    vehicleList: 'Vehicle List',
+    weeklyCalendar: 'Weekly Calendar',
+    addVehicle: 'New Vehicle',
+    sortBy: 'Sort by',
+    sortDeliveryDate: 'Delivery Date',
+    sortNewest: 'Newest',
+    sortAssignee: 'Assignee',
+    sortType: 'Type',
+    sale: 'Sale',
+    repair: 'Repair',
+    paint: 'Paint',
+    assignee: 'Assignee',
+    customer: 'Customer',
+    deliveryDate: 'Delivery Date',
+    manufacturer: 'Manufacturer',
+    chassisNumber: 'Chassis Number / Plate',
+    type: 'Type',
+    image: 'Vehicle Image',
+    uploadImage: 'Click or drag to upload image',
+    changeImage: 'Change Image',
+    shakenDoc: 'Vehicle Inspection Cert.',
+    businessCard: 'Business Card / Dealer Info',
+    uploadFile: 'Click to upload file',
+    changeFile: 'Change file',
+    viewFile: 'View',
+    searchPlaceholder: 'Search by chassis number...',
+    templateItems: 'Select Template Items',
+    checklist: 'Checklist',
+    addTask: 'Add task',
+    add: 'Add',
+    save: 'Save',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    edit: 'Edit',
+    close: 'Close',
+    completed: 'Completed',
+    incomplete: 'Incomplete',
+    noVehicles: 'No vehicles registered',
+    confirmDelete: 'Are you sure you want to delete this vehicle?',
+    today: 'Today',
+    note: 'Note',
+    notes: 'Notes',
+    inspectionDate: 'Inspection Date',
+    registrationDeadline: 'Transfer Deadline',
+    certificateDeadline: 'Certificate Deadline',
+    progress: 'Progress',
+    translateToEn: 'Translate EN',
+    translating: 'Translating...',
+    customTaskPlaceholder: 'Enter task name',
+    delivered: 'Delivered',
+    deliverBtn: 'Mark Delivered',
+    confirmDeliver: 'Mark this vehicle as delivered?',
+    deliveredList: 'Delivered Vehicles',
+    restoreBtn: 'Restore',
+    noDelivered: 'No delivered vehicles',
+    deliveredDate: 'Delivered Date',
+    registeredDate: 'Registered',
+    completedDate: 'Completed',
+    filterPaint: 'Paint jobs',
+    paintColor: 'Paint Color',
+    referencePhoto: 'Reference Photo',
+    uploadRefPhoto: 'Click to upload reference photo',
+    changeRefPhoto: 'Change reference photo',
+    paintComplete: 'Paint Complete',
+    sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat',
+    tpl_centersheet: 'Center Sheet Replacement',
+    tpl_centersheet_order: 'Center Sheet Order',
+    tpl_battery: 'Battery Replacement',
+    tpl_battery_order: 'Battery Order',
+    tpl_oil: 'Oil Check',
+    tpl_checklamp: 'Check Lamp Inspection',
+    tpl_chrome: 'Chrome Parts Install',
+    tpl_chrome_bumper: 'Chrome Bumper',
+    tpl_chrome_grill: 'Chrome Grill',
+    tpl_chrome_corner: 'Chrome Corner Panel',
+    tpl_chrome_headlight: 'Chrome Headlight Bezel',
+    tpl_chrome_fog: 'Chrome Fog Lamp Cover',
+    tpl_chrome_mirror_stay: 'Chrome Mirror Stay',
+    tpl_chrome_mirror_cover: 'Chrome Mirror Cover',
+    tpl_chrome_door_handle: 'Chrome Door Handle',
+    tpl_chrome_door_garnish: 'Chrome Door Garnish',
+    tpl_chrome_fender: 'Chrome Fender Panel',
+    tpl_chrome_pillar: 'Chrome Pillar Panel',
+    tpl_chrome_window: 'Chrome Window Molding',
+    tpl_chrome_front_group: 'Front Area',
+    tpl_chrome_door_group: 'Door / Cab Area',
+    tpl_inspection: 'Vehicle Inspection',
+    tpl_registration: 'Name Transfer',
+    tpl_certificate: 'Certificate',
+    tpl_etc: 'ETC Setup',
+    tpl_tachograph: 'Tachograph',
+    tpl_wheelchock: 'Wheel Chock',
+    tpl_transport: 'Transport Arrangement',
+    tpl_transport_company: 'Transport Company',
+    tpl_transport_pickup_date: 'Pickup Date',
+    tpl_transport_pickup_time: 'Pickup Time',
+    tpl_interior: 'Interior Wash',
+    tpl_exterior: 'Exterior Wash',
+    pickupDate: 'Pickup Date',
+    pickupTime: 'Pickup Time',
+    mechanicProgress: 'Mechanic Progress',
+    officeProgress: 'Office Progress',
+  }
+};
+
+// Template definitions - category: 'mechanic' = 整備士, 'office' = 事務員
+const SALE_TEMPLATES = [
+  { id: 'centersheet', labelKey: 'tpl_centersheet', category: 'mechanic', subTasks: [{ id: 'centersheet_order', labelKey: 'tpl_centersheet_order' }] },
+  { id: 'battery', labelKey: 'tpl_battery', category: 'mechanic', subTasks: [{ id: 'battery_order', labelKey: 'tpl_battery_order' }] },
+  { id: 'oil', labelKey: 'tpl_oil', category: 'mechanic' },
+  { id: 'checklamp', labelKey: 'tpl_checklamp', category: 'mechanic' },
+  { id: 'chrome', labelKey: 'tpl_chrome', category: 'mechanic', chromeOptions: {
+    front: [
+      { id: 'chrome_bumper', labelKey: 'tpl_chrome_bumper' },
+      { id: 'chrome_grill', labelKey: 'tpl_chrome_grill' },
+      { id: 'chrome_corner', labelKey: 'tpl_chrome_corner' },
+      { id: 'chrome_headlight', labelKey: 'tpl_chrome_headlight' },
+      { id: 'chrome_fog', labelKey: 'tpl_chrome_fog' },
+      { id: 'chrome_mirror_stay', labelKey: 'tpl_chrome_mirror_stay' },
+      { id: 'chrome_mirror_cover', labelKey: 'tpl_chrome_mirror_cover' },
+    ],
+    door: [
+      { id: 'chrome_door_handle', labelKey: 'tpl_chrome_door_handle' },
+      { id: 'chrome_door_garnish', labelKey: 'tpl_chrome_door_garnish' },
+      { id: 'chrome_fender', labelKey: 'tpl_chrome_fender' },
+      { id: 'chrome_pillar', labelKey: 'tpl_chrome_pillar' },
+      { id: 'chrome_window', labelKey: 'tpl_chrome_window' },
+    ]
+  }},
+  { id: 'inspection', labelKey: 'tpl_inspection', category: 'office', hasNote: true, noteLabelKey: 'inspectionDate', noteType: 'date' },
+  { id: 'registration', labelKey: 'tpl_registration', category: 'office', hasNote: true, noteLabelKey: 'registrationDeadline', noteType: 'date' },
+  { id: 'certificate', labelKey: 'tpl_certificate', category: 'office', hasNote: true, noteLabelKey: 'certificateDeadline', noteType: 'date' },
+  { id: 'etc', labelKey: 'tpl_etc', category: 'office' },
+  { id: 'tachograph', labelKey: 'tpl_tachograph', category: 'office' },
+  { id: 'wheelchock', labelKey: 'tpl_wheelchock', category: 'office' },
+  { id: 'transport', labelKey: 'tpl_transport', category: 'office', subTasks: [{ id: 'transport_company', labelKey: 'tpl_transport_company', hasNote: true }, { id: 'transport_pickup_date', labelKey: 'tpl_transport_pickup_date', hasNote: true, noteLabelKey: 'pickupDate', noteType: 'date' }, { id: 'transport_pickup_time', labelKey: 'tpl_transport_pickup_time', hasNote: true, noteLabelKey: 'pickupTime', noteType: 'timeSelect' }] },
+  { id: 'interior', labelKey: 'tpl_interior', category: 'office' },
+  { id: 'exterior', labelKey: 'tpl_exterior', category: 'office' },
+];
+
+const ASSIGNEES = ['左右田', '越村', 'ネット'];
+const ASSIGNEE_COLORS = { '左右田': '#4285f4', '越村': '#34a853', 'ネット': '#fbbc04' };
+const ASSIGNEE_CLASS = { '左右田': 'assignee-sowda', '越村': 'assignee-koshimura', 'ネット': 'assignee-net' };
+
+// ==================== Translation ====================
+async function translateJaToEn(text) {
+  try {
+    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=ja|en`);
+    const data = await res.json();
+    if (data.responseStatus === 200 && data.responseData?.translatedText) {
+      return data.responseData.translatedText;
+    }
+    return text;
+  } catch {
+    return text;
+  }
+}
+
+// ==================== Storage ====================
+function loadVehicles() {
+  try {
+    const vehicles = JSON.parse(localStorage.getItem('truckScheduleVehicles') || '[]');
+    return vehicles.map(v => ({
+      ...v,
+      types: v.types || (v.type ? [v.type] : ['sale']),
+      tasks: (v.tasks || []).map(task => {
+        if (task.isCustom && !task.label_ja) {
+          return { ...task, label_ja: task.label, label_en: task.label_en || '' };
+        }
+        return task;
+      })
+    }));
+  } catch { return []; }
+}
+function saveVehicles(vehicles) {
+  try {
+    localStorage.setItem('truckScheduleVehicles', JSON.stringify(vehicles));
+  } catch (e) {
+    // localStorage quota exceeded - try saving without images
+    console.warn('Storage full, saving without images');
+    const lite = vehicles.map(v => ({ ...v, image: '', shakenDoc: '', businessCard: '', referencePhoto: '' }));
+    try {
+      localStorage.setItem('truckScheduleVehicles', JSON.stringify(lite));
+      alert(lang === 'ja' ? '保存容量を超えました。画像はブラウザに保存できません。サーバー版への移行をお勧めします。' : 'Storage limit exceeded. Images cannot be saved in browser. Consider migrating to server version.');
+    } catch (e2) {
+      console.error('Save failed:', e2);
+    }
+  }
+}
+
+// Image compression helper
+function compressImage(dataUrl, maxWidth, quality) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width;
+      let h = img.height;
+      if (w > maxWidth) {
+        h = (h * maxWidth) / w;
+        w = maxWidth;
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+// ==================== Helper ====================
+function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 9); }
+
+function getWeekDates(date) {
+  const d = new Date(date);
+  const day = d.getDay();
+  const start = new Date(d);
+  start.setDate(d.getDate() - day);
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const dd = new Date(start);
+    dd.setDate(start.getDate() + i);
+    dates.push(dd);
+  }
+  return dates;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const date = new Date(d);
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+
+function formatDateShort(d) {
+  if (!d) return '';
+  const date = new Date(d);
+  return `${date.getFullYear()}/${String(date.getMonth()+1).padStart(2,'0')}/${String(date.getDate()).padStart(2,'0')}`;
+}
+
+function isSameDay(d1, d2) {
+  return formatDate(d1) === formatDate(d2);
+}
+
+function getTypeBadges(types, t) {
+  return (types || []).map(tp => {
+    if (tp === 'sale') return { cls: 'badge-sale', label: t.sale };
+    if (tp === 'repair') return { cls: 'badge-repair', label: t.repair };
+    if (tp === 'paint') return { cls: 'badge-paint', label: t.paint };
+    return null;
+  }).filter(Boolean);
+}
+
+function getPrimaryTypeColor(types) {
+  if (types?.includes('sale')) return '#1a73e8';
+  if (types?.includes('repair')) return '#ea4335';
+  if (types?.includes('paint')) return '#e65100';
+  return '#1a73e8';
+}
+
+// ==================== Components ====================
+
+function App() {
+  const [lang, setLang] = useState(localStorage.getItem('truckScheduleLang') || 'ja');
+  const [view, setView] = useState('list');
+  const [vehicles, setVehicles] = useState(loadVehicles);
+  const [showForm, setShowForm] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState(null);
+  const [detailVehicle, setDetailVehicle] = useState(null);
+  const [sortBy, setSortBy] = useState('deliveryDate');
+  const [calendarDate, setCalendarDate] = useState(new Date());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterPaint, setFilterPaint] = useState(false);
+
+  const t = translations[lang];
+
+  useEffect(() => { saveVehicles(vehicles); }, [vehicles]);
+  useEffect(() => { localStorage.setItem('truckScheduleLang', lang); }, [lang]);
+
+  const activeVehicles = useMemo(() => vehicles.filter(v => !v.delivered), [vehicles]);
+  const deliveredVehicles = useMemo(() => vehicles.filter(v => v.delivered).sort((a, b) => (b.deliveredAt || '').localeCompare(a.deliveredAt || '')), [vehicles]);
+
+  const filteredVehicles = useMemo(() => {
+    let list = activeVehicles;
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(v => (v.chassisNumber || '').toLowerCase().includes(q));
+    }
+    if (filterPaint) {
+      list = list.filter(v => (v.types || []).includes('paint'));
+    }
+    return list;
+  }, [activeVehicles, searchQuery, filterPaint]);
+
+  const sortedVehicles = useMemo(() => {
+    const sorted = [...filteredVehicles];
+    switch (sortBy) {
+      case 'deliveryDate':
+        return sorted.sort((a, b) => (a.deliveryDate || '9999-99-99').localeCompare(b.deliveryDate || '9999-99-99'));
+      case 'newest':
+        return sorted.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      case 'assignee':
+        return sorted.sort((a, b) => (a.assignee || '').localeCompare(b.assignee || ''));
+      case 'type':
+        return sorted.sort((a, b) => ((a.types||[]).join(',') || '').localeCompare((b.types||[]).join(',') || ''));
+      default:
+        return sorted;
+    }
+  }, [filteredVehicles, sortBy]);
+
+  const handleSave = (vehicle) => {
+    // Ensure types is always an array and set backward-compatible type field
+    const safeVehicle = {
+      ...vehicle,
+      types: Array.isArray(vehicle.types) && vehicle.types.length > 0 ? vehicle.types : ['sale'],
+      type: Array.isArray(vehicle.types) && vehicle.types.length > 0 ? vehicle.types[0] : 'sale',
+    };
+    if (editingVehicle) {
+      setVehicles(prev => prev.map(v => v.id === safeVehicle.id ? safeVehicle : v));
+    } else {
+      setVehicles(prev => [...prev, { ...safeVehicle, id: generateId(), createdAt: new Date().toISOString() }]);
+    }
+    setShowForm(false);
+    setEditingVehicle(null);
+  };
+
+  const handleDeliver = (id) => {
+    if (confirm(t.confirmDeliver)) {
+      setVehicles(prev => prev.map(v =>
+        v.id === id ? { ...v, delivered: true, deliveredAt: new Date().toISOString() } : v
+      ));
+      setDetailVehicle(null);
+    }
+  };
+
+  const handleRestore = (id) => {
+    setVehicles(prev => prev.map(v =>
+      v.id === id ? { ...v, delivered: false, deliveredAt: null } : v
+    ));
+  };
+
+  const handleDelete = (id) => {
+    if (confirm(t.confirmDelete)) {
+      setVehicles(prev => prev.filter(v => v.id !== id));
+      setDetailVehicle(null);
+    }
+  };
+
+  const handleEdit = (vehicle) => {
+    setEditingVehicle(vehicle);
+    setShowForm(true);
+    setDetailVehicle(null);
+  };
+
+  const handleTaskToggle = (vehicleId, taskId) => {
+    setVehicles(prev => prev.map(v => {
+      if (v.id !== vehicleId) return v;
+      return { ...v, tasks: v.tasks.map(task =>
+        task.id === taskId ? { ...task, done: !task.done } : task
+      )};
+    }));
+    if (detailVehicle && detailVehicle.id === vehicleId) {
+      setDetailVehicle(prev => ({ ...prev, tasks: prev.tasks.map(task =>
+        task.id === taskId ? { ...task, done: !task.done } : task
+      )}));
+    }
+  };
+
+  const handleTaskNoteChange = (vehicleId, taskId, note) => {
+    setVehicles(prev => prev.map(v => {
+      if (v.id !== vehicleId) return v;
+      return { ...v, tasks: v.tasks.map(task =>
+        task.id === taskId ? { ...task, note } : task
+      )};
+    }));
+    if (detailVehicle && detailVehicle.id === vehicleId) {
+      setDetailVehicle(prev => ({ ...prev, tasks: prev.tasks.map(task =>
+        task.id === taskId ? { ...task, note } : task
+      )}));
+    }
+  };
+
+  const handleUpdateCustomTaskLabel = (vehicleId, taskId, labelJa, labelEn) => {
+    setVehicles(prev => prev.map(v => {
+      if (v.id !== vehicleId) return v;
+      return { ...v, tasks: v.tasks.map(task =>
+        task.id === taskId ? { ...task, label: labelJa, label_ja: labelJa, label_en: labelEn } : task
+      )};
+    }));
+    if (detailVehicle && detailVehicle.id === vehicleId) {
+      setDetailVehicle(prev => ({ ...prev, tasks: prev.tasks.map(task =>
+        task.id === taskId ? { ...task, label: labelJa, label_ja: labelJa, label_en: labelEn } : task
+      )}));
+    }
+  };
+
+  const handleAddCustomTask = (vehicleId, taskLabel, taskLabelEn) => {
+    const newTask = { id: generateId(), label: taskLabel, label_ja: taskLabel, label_en: taskLabelEn || taskLabel, done: false, isCustom: true, category: 'mechanic' };
+    setVehicles(prev => prev.map(v => {
+      if (v.id !== vehicleId) return v;
+      return { ...v, tasks: [newTask, ...v.tasks] };
+    }));
+    if (detailVehicle && detailVehicle.id === vehicleId) {
+      setDetailVehicle(prev => ({ ...prev, tasks: [newTask, ...prev.tasks] }));
+    }
+  };
+
+  const toggleLang = () => setLang(prev => prev === 'ja' ? 'en' : 'ja');
+
+  return (
+    <div>
+      <div className="header">
+        <h1>{t.appTitle}</h1>
+        <div className="header-actions">
+          <button className="lang-btn" onClick={toggleLang}>{lang === 'ja' ? 'EN' : 'JA'}</button>
+        </div>
+      </div>
+      <div className="nav-tabs">
+        <div className={`nav-tab ${view === 'list' ? 'active' : ''}`} onClick={() => setView('list')}>{t.vehicleList}</div>
+        <div className={`nav-tab ${view === 'calendar' ? 'active' : ''}`} onClick={() => setView('calendar')}>{t.weeklyCalendar}</div>
+        <div className={`nav-tab ${view === 'delivered' ? 'active' : ''}`} onClick={() => setView('delivered')}>
+          {t.deliveredList} ({deliveredVehicles.length})
+        </div>
+      </div>
+
+      {view === 'list' && (
+        <div>
+          <div className="toolbar">
+            <div className="toolbar-left">
+              <button className="btn btn-primary" onClick={() => { setEditingVehicle(null); setShowForm(true); }}>+ {t.addVehicle}</button>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                style={{ padding: '6px 12px', border: '1px solid #ccc', borderRadius: '4px', fontSize: '13px', width: '200px' }}
+              />
+              <select className="sort-select" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+                <option value="deliveryDate">{t.sortDeliveryDate}</option>
+                <option value="newest">{t.sortNewest}</option>
+                <option value="assignee">{t.sortAssignee}</option>
+                <option value="type">{t.sortType}</option>
+              </select>
+              <button
+                className={`filter-btn ${filterPaint ? 'active' : ''}`}
+                onClick={() => setFilterPaint(prev => !prev)}
+              >
+                {t.filterPaint}
+              </button>
+            </div>
+          </div>
+          <VehicleList vehicles={sortedVehicles} t={t} lang={lang} onSelect={setDetailVehicle} />
+        </div>
+      )}
+
+      {view === 'calendar' && (
+        <CalendarView
+          vehicles={activeVehicles}
+          t={t}
+          lang={lang}
+          calendarDate={calendarDate}
+          setCalendarDate={setCalendarDate}
+          onSelect={setDetailVehicle}
+        />
+      )}
+
+      {view === 'delivered' && (
+        <DeliveredList vehicles={deliveredVehicles} t={t} lang={lang} onRestore={handleRestore} onSelect={setDetailVehicle} />
+      )}
+
+      {showForm && (
+        <VehicleForm
+          t={t}
+          lang={lang}
+          vehicle={editingVehicle}
+          onSave={handleSave}
+          onCancel={() => { setShowForm(false); setEditingVehicle(null); }}
+        />
+      )}
+
+      {detailVehicle && (
+        <VehicleDetail
+          vehicle={vehicles.find(v => v.id === detailVehicle.id) || detailVehicle}
+          t={t}
+          lang={lang}
+          onClose={() => setDetailVehicle(null)}
+          onEdit={handleEdit}
+          onDeliver={handleDeliver}
+          onDelete={handleDelete}
+          onTaskToggle={handleTaskToggle}
+          onTaskNoteChange={handleTaskNoteChange}
+          onAddTask={handleAddCustomTask}
+          onUpdateTaskLabel={handleUpdateCustomTaskLabel}
+        />
+      )}
+    </div>
+  );
+}
+
+// ==================== Vehicle List ====================
+function VehicleList({ vehicles, t, lang, onSelect }) {
+  if (vehicles.length === 0) {
+    return <div style={{ padding: '40px 20px', textAlign: 'center', color: '#999' }}>{t.noVehicles}</div>;
+  }
+  return (
+    <div className="vehicle-list">
+      {vehicles.map(v => {
+        const totalTasks = v.tasks ? v.tasks.length : 0;
+        const doneTasks = v.tasks ? v.tasks.filter(t => t.done).length : 0;
+        const progress = totalTasks > 0 ? (doneTasks / totalTasks) * 100 : 0;
+        const progressColor = progress === 100 ? '#34a853' : '#1a73e8';
+        const badges = getTypeBadges(v.types, t);
+        return (
+          <div key={v.id} className="vehicle-card" onClick={() => onSelect(v)}>
+            <div className="vehicle-card-image">
+              {v.image ? <img src={v.image} alt="" /> : <span>No Image</span>}
+            </div>
+            <div className="vehicle-card-body">
+              <div className="vehicle-card-header">
+                <span className="vehicle-card-title">{v.manufacturer} - {v.chassisNumber}</span>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {badges.map((b, i) => (
+                    <span key={i} className={b.cls}>{b.label}</span>
+                  ))}
+                  {v.assignee && (
+                    <span style={{ fontSize: '12px', display: 'flex', alignItems: 'center' }}>
+                      <span className={`assignee-dot ${ASSIGNEE_CLASS[v.assignee] || ''}`}></span>
+                      {v.assignee}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="vehicle-card-info">
+                <span>{t.customer}: {v.customer || '-'}</span>
+                <span>{t.deliveryDate}: {v.deliveryDate || '-'}</span>
+              </div>
+              {totalTasks > 0 && (
+                <div className="progress-bar-container">
+                  <div className="progress-bar-bg">
+                    <div className="progress-bar-fill" style={{ width: `${progress}%`, background: progressColor }}></div>
+                  </div>
+                  <div className="progress-text">{doneTasks}/{totalTasks} {t.completed} ({Math.round(progress)}%)</div>
+                </div>
+              )}
+              <div className="date-meta">
+                {t.registeredDate}: {v.createdAt ? formatDateShort(v.createdAt) : '-'}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ==================== Calendar View (Gantt) ====================
+function CalendarView({ vehicles, t, lang, calendarDate, setCalendarDate, onSelect }) {
+  const weekDates = getWeekDates(calendarDate);
+  const dayKeys = ['sun','mon','tue','wed','thu','fri','sat'];
+  const today = new Date();
+
+  const prevWeek = () => {
+    const d = new Date(calendarDate);
+    d.setDate(d.getDate() - 7);
+    setCalendarDate(d);
+  };
+  const nextWeek = () => {
+    const d = new Date(calendarDate);
+    d.setDate(d.getDate() + 7);
+    setCalendarDate(d);
+  };
+  const goToday = () => setCalendarDate(new Date());
+
+  const startStr = `${weekDates[0].getMonth()+1}/${weekDates[0].getDate()}`;
+  const endStr = `${weekDates[6].getMonth()+1}/${weekDates[6].getDate()}`;
+
+  const weekStart = formatDate(weekDates[0]);
+  const weekEnd = formatDate(weekDates[6]);
+
+  const activeVehicles = vehicles.filter(v => {
+    const created = v.createdAt ? formatDate(v.createdAt) : '';
+    const delivery = v.deliveryDate || '';
+    if (!delivery && !created) return true;
+    if (created && created > weekEnd) return false;
+    if (delivery && delivery < weekStart) return false;
+    return true;
+  });
+
+  const sortedActive = [...activeVehicles].sort((a, b) => (a.deliveryDate || '9999').localeCompare(b.deliveryDate || '9999'));
+
+  return (
+    <div>
+      <div className="calendar-header">
+        <div className="calendar-nav">
+          <button onClick={prevWeek}>◀</button>
+          <button onClick={goToday}>{t.today}</button>
+          <button onClick={nextWeek}>▶</button>
+        </div>
+        <span className="calendar-week-label">
+          {weekDates[0].getFullYear()} {startStr} - {endStr}
+        </span>
+      </div>
+      <div className="calendar-container">
+        <table className="gantt-table">
+          <thead>
+            <tr>
+              <th style={{ minWidth: '180px', textAlign: 'left', padding: '10px' }}>{t.vehicleList}</th>
+              {weekDates.map((d, i) => {
+                const isToday = isSameDay(d, today);
+                return (
+                  <th key={i} className={isToday ? 'today-col' : ''}>
+                    {t[dayKeys[i]]} {d.getMonth()+1}/{d.getDate()}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {sortedActive.length === 0 && (
+              <tr>
+                <td colSpan="8" style={{ padding: '40px', textAlign: 'center', color: '#999' }}>
+                  {t.noVehicles}
+                </td>
+              </tr>
+            )}
+            {sortedActive.map(v => {
+              const totalTasks = v.tasks ? v.tasks.length : 0;
+              const doneTasks = v.tasks ? v.tasks.filter(t => t.done).length : 0;
+              const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+              const typeColor = getPrimaryTypeColor(v.types);
+              const assigneeColor = ASSIGNEE_COLORS[v.assignee] || typeColor;
+              const badges = getTypeBadges(v.types, t);
+
+              const createdDate = v.createdAt ? formatDate(v.createdAt) : weekStart;
+              const deliveryDate = v.deliveryDate || weekEnd;
+
+              return (
+                <tr key={v.id}>
+                  <td className="gantt-vehicle-cell" onClick={() => onSelect(v)}>
+                    <div className="gantt-vehicle-name">
+                      {badges.map((b, i) => (
+                        <span key={i} className={b.cls} style={{ marginRight: '4px' }}>{b.label}</span>
+                      ))}
+                      {v.chassisNumber}
+                    </div>
+                    <div className="gantt-vehicle-meta">
+                      <span className={`assignee-dot ${ASSIGNEE_CLASS[v.assignee] || ''}`}></span>
+                      {v.assignee || '-'} | {v.manufacturer}
+                    </div>
+                    {v.deliveryDate && (
+                      <div style={{ fontSize: '10px', color: '#e65100', fontWeight: 600, marginTop: '2px' }}>
+                        📅 {v.deliveryDate.replace(/-/g, '/')}
+                      </div>
+                    )}
+                  </td>
+                  {weekDates.map((d, i) => {
+                    const dayStr = formatDate(d);
+                    const isToday = isSameDay(d, today);
+                    const isInRange = dayStr >= createdDate && dayStr <= deliveryDate;
+                    const isDeliveryDay = dayStr === deliveryDate;
+                    const isStartDay = dayStr === createdDate || (i === 0 && createdDate < weekStart);
+
+                    if (!isInRange) {
+                      return <td key={i} className={`gantt-bar-cell ${isToday ? 'today-col' : ''}`}></td>;
+                    }
+
+                    const barStyle = {
+                      left: '2px',
+                      right: '2px',
+                      background: `${typeColor}33`,
+                      borderLeft: isStartDay ? `3px solid ${assigneeColor}` : 'none',
+                      borderRight: isDeliveryDay ? `3px solid ${typeColor}` : 'none',
+                      borderRadius: `${isStartDay ? '4px' : '0'} ${isDeliveryDay ? '4px' : '0'} ${isDeliveryDay ? '4px' : '0'} ${isStartDay ? '4px' : '0'}`,
+                    };
+
+                    return (
+                      <td key={i} className={`gantt-bar-cell ${isToday ? 'today-col' : ''}`}>
+                        <div className="gantt-bar" style={barStyle} onClick={() => onSelect(v)}>
+                          <div className="gantt-bar-progress" style={{
+                            width: `${progress}%`,
+                            background: typeColor,
+                            opacity: 0.4,
+                          }}></div>
+                          {(isStartDay || (i === 0 && createdDate <= weekStart)) && (
+                            <span className="gantt-bar-text" style={{ color: typeColor, fontWeight: 600 }}>
+                              {progress}%
+                            </span>
+                          )}
+                          {isDeliveryDay && (
+                            <span className="gantt-bar-text" style={{ color: typeColor, fontSize: '9px' }}>
+                              📅
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ==================== Vehicle Form ====================
+function VehicleForm({ t, lang, vehicle, onSave, onCancel }) {
+  const [types, setTypes] = useState(vehicle?.types || (vehicle?.type ? [vehicle.type] : ['sale']));
+  const [assignee, setAssignee] = useState(vehicle?.assignee || '');
+  const [customer, setCustomer] = useState(vehicle?.customer || '');
+  const [deliveryDate, setDeliveryDate] = useState(vehicle?.deliveryDate || '');
+  const [manufacturer, setManufacturer] = useState(vehicle?.manufacturer || '');
+  const [chassisNumber, setChassisNumber] = useState(vehicle?.chassisNumber || '');
+  const [image, setImage] = useState(vehicle?.image || '');
+  const [shakenDoc, setShakenDoc] = useState(vehicle?.shakenDoc || '');
+  const [businessCard, setBusinessCard] = useState(vehicle?.businessCard || '');
+  const [notes, setNotes] = useState(vehicle?.notes || '');
+  const [paintColor, setPaintColor] = useState(vehicle?.paintColor || '');
+  const [referencePhoto, setReferencePhoto] = useState(vehicle?.referencePhoto || '');
+  const [selectedTemplates, setSelectedTemplates] = useState(
+    vehicle ? vehicle.tasks?.filter(t => !t.isCustom).map(t => t.templateId).filter(Boolean) || [] : []
+  );
+  const [customTasks, setCustomTasks] = useState(
+    vehicle?.tasks?.filter(t => t.isCustom) || []
+  );
+  const [selectedChromeOptions, setSelectedChromeOptions] = useState(
+    vehicle?.tasks?.filter(t => t.isChromeOption).map(t => t.templateId).filter(Boolean) || []
+  );
+  const [newCustomTask, setNewCustomTask] = useState('');
+  const [translating, setTranslating] = useState(false);
+
+  const toggleType = (tp) => {
+    setTypes(prev => {
+      if (prev.includes(tp)) {
+        const next = prev.filter(x => x !== tp);
+        return next.length === 0 ? prev : next;
+      }
+      return [...prev, tp];
+    });
+  };
+
+  const addCustomTask = async () => {
+    if (newCustomTask.trim()) {
+      const jaLabel = newCustomTask.trim();
+      setTranslating(true);
+      let enLabel = jaLabel;
+      try {
+        enLabel = await translateJaToEn(jaLabel);
+      } catch {}
+      setCustomTasks(prev => [...prev, {
+        id: generateId(),
+        label: jaLabel,
+        label_ja: jaLabel,
+        label_en: enLabel,
+        done: false,
+        isCustom: true
+      }]);
+      setNewCustomTask('');
+      setTranslating(false);
+    }
+  };
+
+  const removeCustomTask = (id) => {
+    setCustomTasks(prev => prev.filter(t => t.id !== id));
+  };
+
+  const updateCustomTask = (id, field, value) => {
+    setCustomTasks(prev => prev.map(t => t.id === id ? { ...t, [field]: value, ...(field === 'label_ja' ? { label: value } : {}) } : t));
+  };
+
+  const toggleTemplate = (id) => {
+    setSelectedTemplates(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const compressed = await compressImage(ev.target.result, 800, 0.6);
+        setImage(compressed);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleFileUpload = (setter) => (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        if (file.type.startsWith('image/')) {
+          const compressed = await compressImage(ev.target.result, 800, 0.6);
+          setter(compressed);
+        } else {
+          setter(ev.target.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSubmit = () => {
+    let tasks = [];
+    if (types.includes('sale')) {
+      SALE_TEMPLATES.forEach(tpl => {
+        if (selectedTemplates.includes(tpl.id)) {
+          const existingTask = vehicle?.tasks?.find(t => t.templateId === tpl.id);
+          tasks.push({
+            id: existingTask?.id || generateId(),
+            templateId: tpl.id,
+            label: translations[lang][tpl.labelKey],
+            labelKey: tpl.labelKey,
+            done: existingTask?.done || false,
+            hasNote: tpl.hasNote || false,
+            noteLabelKey: tpl.noteLabelKey || '',
+            noteType: tpl.noteType || 'text',
+            note: existingTask?.note || '',
+            category: tpl.category || 'office',
+          });
+          if (tpl.subTasks) {
+            tpl.subTasks.forEach(sub => {
+              const existingSub = vehicle?.tasks?.find(t => t.templateId === sub.id);
+              tasks.push({
+                id: existingSub?.id || generateId(),
+                templateId: sub.id,
+                label: translations[lang][sub.labelKey],
+                labelKey: sub.labelKey,
+                done: existingSub?.done || false,
+                isSubTask: true,
+                parentId: tpl.id,
+                hasNote: sub.hasNote || false,
+                noteLabelKey: sub.noteLabelKey || '',
+                noteType: sub.noteType || 'text',
+                note: existingSub?.note || '',
+                category: tpl.category || 'office',
+              });
+            });
+          }
+          if (tpl.chromeOptions && selectedTemplates.includes('chrome')) {
+            const allChromeItems = [...tpl.chromeOptions.front, ...tpl.chromeOptions.door];
+            allChromeItems.forEach(opt => {
+              if (selectedChromeOptions.includes(opt.id)) {
+                const existingOpt = vehicle?.tasks?.find(t => t.templateId === opt.id);
+                tasks.push({
+                  id: existingOpt?.id || generateId(),
+                  templateId: opt.id,
+                  label: translations[lang][opt.labelKey],
+                  labelKey: opt.labelKey,
+                  done: existingOpt?.done || false,
+                  isSubTask: true,
+                  parentId: 'chrome',
+                  isChromeOption: true,
+                  category: 'mechanic',
+                });
+              }
+            });
+          }
+        }
+      });
+    }
+    // Custom tasks after template tasks
+    tasks = [...customTasks.map(ct => ({ ...ct, category: 'mechanic' })), ...tasks];
+
+    // Add paint completion task at the very top if paint type is selected
+    if (types.includes('paint')) {
+      const existingPaintTask = vehicle?.tasks?.find(t => t.templateId === 'paint_complete');
+      tasks = [{
+        id: existingPaintTask?.id || generateId(),
+        templateId: 'paint_complete',
+        label: translations[lang].paintComplete,
+        labelKey: 'paintComplete',
+        done: existingPaintTask?.done || false,
+        category: 'mechanic',
+      }, ...tasks];
+    }
+
+    onSave({
+      ...(vehicle || {}),
+      types, assignee, customer, deliveryDate, manufacturer, chassisNumber, image, shakenDoc, businessCard, notes, paintColor, referencePhoto, tasks
+    });
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <h2>{vehicle ? t.edit : t.addVehicle}</h2>
+          <button className="modal-close" onClick={onCancel}>×</button>
+        </div>
+        <div className="modal-body">
+          {/* Type - checkboxes, paint first */}
+          <div className="form-group">
+            <label>{t.type}</label>
+            <div className="type-checkbox-group">
+              {['paint', 'sale', 'repair'].map(tp => (
+                <label
+                  key={tp}
+                  className={`type-checkbox-label ${types.includes(tp) ? `checked-${tp}` : ''}`}
+                >
+                  <input type="checkbox" checked={types.includes(tp)} onChange={() => toggleType(tp)} />
+                  {t[tp]}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Paint fields - shown when paint is selected */}
+          {types.includes('paint') && (
+            <div style={{ padding: '12px', background: '#fff8f0', border: '1px solid #ffe0b2', borderRadius: '8px', marginBottom: '16px' }}>
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <label>{t.paintColor}</label>
+                <input value={paintColor} onChange={e => setPaintColor(e.target.value)} placeholder={lang === 'ja' ? '例: ホワイトパール' : 'e.g. Pearl White'} />
+              </div>
+              <div className="form-group" style={{ marginBottom: '0' }}>
+                <label>{t.referencePhoto}</label>
+                <div className="image-upload" style={{ padding: '12px' }}>
+                  {referencePhoto ? (
+                    <div>
+                      <img src={referencePhoto} alt="" style={{ maxHeight: '120px' }} />
+                      <p style={{ marginTop: '4px', fontSize: '12px', color: '#666' }}>{t.changeRefPhoto}</p>
+                    </div>
+                  ) : (
+                    <p style={{ color: '#999', fontSize: '13px' }}>{t.uploadRefPhoto}</p>
+                  )}
+                  <input type="file" accept="image/*" onChange={handleFileUpload(setReferencePhoto)} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="form-row">
+            <div className="form-group">
+              <label>{t.assignee}</label>
+              <select value={assignee} onChange={e => setAssignee(e.target.value)}>
+                <option value="">-</option>
+                {ASSIGNEES.map(a => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>{t.manufacturer}</label>
+              <select value={manufacturer} onChange={e => setManufacturer(e.target.value)}>
+                <option value="">-</option>
+                <option value="いすゞ">いすゞ</option>
+                <option value="日野">日野</option>
+                <option value="三菱">三菱</option>
+                <option value="UD">UD</option>
+                <option value="トヨタ">トヨタ</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>{t.chassisNumber}</label>
+              <input value={chassisNumber} onChange={e => setChassisNumber(e.target.value)} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>{t.customer}</label>
+              <input value={customer} onChange={e => setCustomer(e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>{t.deliveryDate}</label>
+              <input type="date" value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} />
+            </div>
+          </div>
+          <div className="form-group">
+            <label>{t.notes}</label>
+            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows="3" />
+          </div>
+          <div className="form-group">
+            <label>{t.image}</label>
+            <div className="image-upload">
+              {image ? (
+                <div>
+                  <img src={image} alt="" />
+                  <p style={{ marginTop: '8px', fontSize: '12px', color: '#666' }}>{t.changeImage}</p>
+                </div>
+              ) : (
+                <p style={{ color: '#999' }}>{t.uploadImage}</p>
+              )}
+              <input type="file" accept="image/*" onChange={handleImageUpload} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>{t.shakenDoc}</label>
+              <div className="image-upload" style={{ padding: '12px' }}>
+                {shakenDoc ? (
+                  <div>
+                    <img src={shakenDoc} alt="" style={{ maxHeight: '100px' }} />
+                    <p style={{ marginTop: '4px', fontSize: '12px', color: '#666' }}>{t.changeFile}</p>
+                  </div>
+                ) : (
+                  <p style={{ color: '#999', fontSize: '13px' }}>{t.uploadFile}</p>
+                )}
+                <input type="file" accept="image/*,.pdf" onChange={handleFileUpload(setShakenDoc)} />
+              </div>
+            </div>
+            <div className="form-group">
+              <label>{t.businessCard}</label>
+              <div className="image-upload" style={{ padding: '12px' }}>
+                {businessCard ? (
+                  <div>
+                    <img src={businessCard} alt="" style={{ maxHeight: '100px' }} />
+                    <p style={{ marginTop: '4px', fontSize: '12px', color: '#666' }}>{t.changeFile}</p>
+                  </div>
+                ) : (
+                  <p style={{ color: '#999', fontSize: '13px' }}>{t.uploadFile}</p>
+                )}
+                <input type="file" accept="image/*,.pdf" onChange={handleFileUpload(setBusinessCard)} />
+              </div>
+            </div>
+          </div>
+          {types.includes('sale') && (
+            <div className="form-group">
+              <label>{t.templateItems}</label>
+              <div className="template-grid">
+                {SALE_TEMPLATES.map(tpl => (
+                  <div
+                    key={tpl.id}
+                    className={`template-item ${selectedTemplates.includes(tpl.id) ? 'selected' : ''}`}
+                    onClick={() => toggleTemplate(tpl.id)}
+                  >
+                    {translations[lang][tpl.labelKey]}
+                  </div>
+                ))}
+              </div>
+              {selectedTemplates.includes('chrome') && (() => {
+                const chromeTpl = SALE_TEMPLATES.find(t => t.id === 'chrome');
+                if (!chromeTpl || !chromeTpl.chromeOptions) return null;
+                const toggleChromeOpt = (id) => {
+                  setSelectedChromeOptions(prev =>
+                    prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+                  );
+                };
+                return (
+                  <div style={{ marginTop: '12px', padding: '12px', background: '#f8f9fa', borderRadius: '8px', border: '1px solid #e0e0e0' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px', color: '#555' }}>
+                      {translations[lang].tpl_chrome_front_group}
+                    </div>
+                    <div className="template-grid" style={{ marginBottom: '10px' }}>
+                      {chromeTpl.chromeOptions.front.map(opt => (
+                        <div
+                          key={opt.id}
+                          className={`template-item ${selectedChromeOptions.includes(opt.id) ? 'selected' : ''}`}
+                          onClick={() => toggleChromeOpt(opt.id)}
+                          style={{ fontSize: '12px', padding: '4px 10px' }}
+                        >
+                          {translations[lang][opt.labelKey]}
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px', color: '#555' }}>
+                      {translations[lang].tpl_chrome_door_group}
+                    </div>
+                    <div className="template-grid">
+                      {chromeTpl.chromeOptions.door.map(opt => (
+                        <div
+                          key={opt.id}
+                          className={`template-item ${selectedChromeOptions.includes(opt.id) ? 'selected' : ''}`}
+                          onClick={() => toggleChromeOpt(opt.id)}
+                          style={{ fontSize: '12px', padding: '4px 10px' }}
+                        >
+                          {translations[lang][opt.labelKey]}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+          <div className="form-group">
+            <label>{t.addTask}</label>
+            {customTasks.length > 0 && (
+              <ul className="checklist" style={{ marginBottom: '8px' }}>
+                {customTasks.map(ct => (
+                  <li key={ct.id} className="custom-task-item">
+                    <div className="custom-task-labels" style={{ flex: 1 }}>
+                      <input
+                        value={ct.label_ja || ct.label}
+                        onChange={e => updateCustomTask(ct.id, 'label_ja', e.target.value)}
+                        style={{ width: '100%', padding: '4px 8px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '13px', marginBottom: '2px' }}
+                        placeholder="日本語"
+                      />
+                      <input
+                        value={ct.label_en || ''}
+                        onChange={e => updateCustomTask(ct.id, 'label_en', e.target.value)}
+                        style={{ width: '100%', padding: '4px 8px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '12px', color: '#666' }}
+                        placeholder="English"
+                      />
+                    </div>
+                    <button className="btn btn-sm" style={{ color: '#ea4335', background: 'none', padding: '2px 6px' }} onClick={() => removeCustomTask(ct.id)}>×</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="add-task-row">
+              <input
+                value={newCustomTask}
+                onChange={e => setNewCustomTask(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); } }}
+                placeholder={t.customTaskPlaceholder}
+              />
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={addCustomTask}
+                disabled={translating || !newCustomTask.trim()}
+              >
+                {translating ? t.translating : t.add}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-secondary" onClick={onCancel}>{t.cancel}</button>
+          <button className="btn btn-primary" onClick={handleSubmit}>{t.save}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== Vehicle Detail ====================
+function VehicleDetail({ vehicle, t, lang, onClose, onEdit, onDeliver, onDelete, onTaskToggle, onTaskNoteChange, onAddTask, onUpdateTaskLabel }) {
+  const [newTask, setNewTask] = useState('');
+  const [translating, setTranslating] = useState(false);
+  const [translatingTaskId, setTranslatingTaskId] = useState(null);
+  const [zoomImage, setZoomImage] = useState(null);
+  const totalTasks = vehicle.tasks?.length || 0;
+  const doneTasks = vehicle.tasks?.filter(t => t.done).length || 0;
+  const pendingTasks = totalTasks - doneTasks;
+
+  const mechanicTasks = vehicle.tasks?.filter(t => t.category === 'mechanic') || [];
+  const officeTasks = vehicle.tasks?.filter(t => t.category === 'office') || [];
+  const mechanicDone = mechanicTasks.filter(t => t.done).length;
+  const officeDone = officeTasks.filter(t => t.done).length;
+  const mechanicProgress = mechanicTasks.length > 0 ? Math.round((mechanicDone / mechanicTasks.length) * 100) : 0;
+  const officeProgress = officeTasks.length > 0 ? Math.round((officeDone / officeTasks.length) * 100) : 0;
+
+  const badges = getTypeBadges(vehicle.types, t);
+
+  const handleAddTask = async () => {
+    if (newTask.trim()) {
+      const jaLabel = newTask.trim();
+      setTranslating(true);
+      let enLabel = jaLabel;
+      try {
+        enLabel = await translateJaToEn(jaLabel);
+      } catch {}
+      onAddTask(vehicle.id, jaLabel, enLabel);
+      setNewTask('');
+      setTranslating(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') e.preventDefault();
+  };
+
+  const getLabel = (task) => {
+    if (task.isCustom) {
+      if (lang === 'en' && task.label_en) return task.label_en;
+      if (lang === 'ja' && task.label_ja) return task.label_ja;
+      return task.label;
+    }
+    if (task.labelKey && translations[lang][task.labelKey]) {
+      return translations[lang][task.labelKey];
+    }
+    return task.label;
+  };
+
+  return (
+    <div className="modal-overlay" onClick={() => { if (zoomImage) { setZoomImage(null); } else { onClose(); } }}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '700px' }}>
+        <div className="modal-header">
+          <h2>{vehicle.manufacturer} - {vehicle.chassisNumber}</h2>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+        <div className="modal-body">
+          <div className="detail-header">
+            <div className="detail-image" style={{ cursor: vehicle.image ? 'pointer' : 'default' }} onClick={(e) => { e.stopPropagation(); vehicle.image && setZoomImage(vehicle.image); }}>
+              {vehicle.image ? <img src={vehicle.image} alt="" /> : <span>No Image</span>}
+            </div>
+            <div className="detail-info">
+              <div className="detail-info-grid">
+                <dt>{t.type}</dt>
+                <dd>
+                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                    {badges.map((b, i) => (
+                      <span key={i} className={b.cls}>{b.label}</span>
+                    ))}
+                  </div>
+                </dd>
+                <dt>{t.assignee}</dt>
+                <dd>
+                  {vehicle.assignee && <span className={`assignee-dot ${ASSIGNEE_CLASS[vehicle.assignee] || ''}`}></span>}
+                  {vehicle.assignee || '-'}
+                </dd>
+                <dt>{t.customer}</dt>
+                <dd>{vehicle.customer || '-'}</dd>
+                <dt>{t.deliveryDate}</dt>
+                <dd>{vehicle.deliveryDate || '-'}</dd>
+                <dt>{t.manufacturer}</dt>
+                <dd>{vehicle.manufacturer || '-'}</dd>
+                <dt>{t.chassisNumber}</dt>
+                <dd>{vehicle.chassisNumber || '-'}</dd>
+                {(vehicle.types || []).includes('paint') && vehicle.paintColor && (
+                  <><dt>{t.paintColor}</dt><dd>{vehicle.paintColor}</dd></>
+                )}
+                {vehicle.notes && (<><dt>{t.notes}</dt>
+                <dd style={{ whiteSpace: 'pre-wrap' }}>{vehicle.notes}</dd></>)}
+              </div>
+              <div style={{ marginTop: '10px', fontSize: '11px', color: '#bbb' }}>
+                {t.registeredDate}: {vehicle.createdAt ? formatDateShort(vehicle.createdAt) : '-'}
+                {vehicle.delivered && vehicle.deliveredAt && (
+                  <span style={{ marginLeft: '12px' }}>{t.completedDate}: {formatDateShort(vehicle.deliveredAt)}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {(vehicle.types || []).includes('paint') && vehicle.referencePhoto && (
+            <div style={{ marginBottom: '16px' }}>
+              <div className="section-title" style={{ margin: '0 0 8px' }}>{t.referencePhoto}</div>
+              <img src={vehicle.referencePhoto} alt={t.referencePhoto} onClick={(e) => { e.stopPropagation(); setZoomImage(vehicle.referencePhoto); }} style={{ maxWidth: '200px', maxHeight: '140px', borderRadius: '6px', border: '1px solid #e0e0e0', cursor: 'pointer' }} />
+            </div>
+          )}
+
+          {(vehicle.shakenDoc || vehicle.businessCard) && (
+            <div style={{ display: 'flex', gap: '16px', marginBottom: '16px', flexWrap: 'wrap' }}>
+              {vehicle.shakenDoc && (
+                <div>
+                  <div className="section-title" style={{ margin: '0 0 8px' }}>{t.shakenDoc}</div>
+                  <img src={vehicle.shakenDoc} alt={t.shakenDoc} onClick={(e) => { e.stopPropagation(); setZoomImage(vehicle.shakenDoc); }} style={{ maxWidth: '200px', maxHeight: '140px', borderRadius: '6px', border: '1px solid #e0e0e0', cursor: 'pointer' }} />
+                </div>
+              )}
+              {vehicle.businessCard && (
+                <div>
+                  <div className="section-title" style={{ margin: '0 0 8px' }}>{t.businessCard}</div>
+                  <img src={vehicle.businessCard} alt={t.businessCard} onClick={(e) => { e.stopPropagation(); setZoomImage(vehicle.businessCard); }} style={{ maxWidth: '200px', maxHeight: '140px', borderRadius: '6px', border: '1px solid #e0e0e0', cursor: 'pointer' }} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {totalTasks > 0 && (
+            <div>
+              <div className="section-title">{t.checklist} ({doneTasks}/{totalTasks})</div>
+              <div className="status-summary" style={{ flexWrap: 'wrap' }}>
+                <div className="status-box done">✓ {t.completed}: {doneTasks}</div>
+                <div className="status-box pending">○ {t.incomplete}: {pendingTasks}</div>
+              </div>
+              {(mechanicTasks.length > 0 || officeTasks.length > 0) && (
+                <div style={{ display: 'flex', gap: '16px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                  {mechanicTasks.length > 0 && (
+                    <div style={{ flex: 1, minWidth: '200px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 600, color: '#555', marginBottom: '4px' }}>{t.mechanicProgress}</div>
+                      <div style={{ background: '#e0e0e0', borderRadius: '4px', height: '8px', overflow: 'hidden' }}>
+                        <div style={{ width: `${mechanicProgress}%`, height: '100%', background: '#ff9800', borderRadius: '4px', transition: 'width 0.3s' }}></div>
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>{mechanicDone}/{mechanicTasks.length} ({mechanicProgress}%)</div>
+                    </div>
+                  )}
+                  {officeTasks.length > 0 && (
+                    <div style={{ flex: 1, minWidth: '200px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 600, color: '#555', marginBottom: '4px' }}>{t.officeProgress}</div>
+                      <div style={{ background: '#e0e0e0', borderRadius: '4px', height: '8px', overflow: 'hidden' }}>
+                        <div style={{ width: `${officeProgress}%`, height: '100%', background: '#1a73e8', borderRadius: '4px', transition: 'width 0.3s' }}></div>
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>{officeDone}/{officeTasks.length} ({officeProgress}%)</div>
+                    </div>
+                  )}
+                </div>
+              )}
+              <ul className="checklist">
+                {vehicle.tasks.map(task => (
+                  <li key={task.id} className={`checklist-item ${task.isSubTask ? 'checklist-sub' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={task.done}
+                      onChange={() => onTaskToggle(vehicle.id, task.id)}
+                    />
+                    <div style={{ flex: 1 }}>
+                      {task.isCustom ? (
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <input
+                            value={lang === 'en' ? (task.label_en || task.label_ja || task.label) : (task.label_ja || task.label)}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (lang === 'en') {
+                                onUpdateTaskLabel(vehicle.id, task.id, task.label_ja || task.label, val);
+                              } else {
+                                onUpdateTaskLabel(vehicle.id, task.id, val, task.label_en || '');
+                              }
+                            }}
+                            className={task.done ? 'completed' : ''}
+                            style={{ flex: 1, minWidth: '120px', padding: '2px 6px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '14px', textDecoration: task.done ? 'line-through' : 'none', color: task.done ? '#999' : '#333' }}
+                          />
+                          {!task.label_en && task.label_ja && (
+                            <button
+                              className="btn-translate"
+                              disabled={translatingTaskId === task.id}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setTranslatingTaskId(task.id);
+                                try {
+                                  const en = await translateJaToEn(task.label_ja || task.label);
+                                  onUpdateTaskLabel(vehicle.id, task.id, task.label_ja || task.label, en);
+                                } catch {}
+                                setTranslatingTaskId(null);
+                              }}
+                            >
+                              {translatingTaskId === task.id ? '...' : t.translateToEn}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className={`checklist-label ${task.done ? 'completed' : ''}`}>
+                          {getLabel(task)}
+                        </span>
+                      )}
+                      {task.hasNote && (
+                        <div className="checklist-note">
+                          {task.noteLabelKey && translations[lang][task.noteLabelKey] ? translations[lang][task.noteLabelKey] : t.note}: {task.noteType === 'timeSelect' ? (
+                            <select
+                              value={task.note || ''}
+                              onChange={e => onTaskNoteChange(vehicle.id, task.id, e.target.value)}
+                              onClick={e => e.stopPropagation()}
+                              style={{ padding: '2px 6px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '12px', width: '120px' }}
+                            >
+                              <option value="">--:--</option>
+                              {Array.from({ length: 24 }, (_, h) => [
+                                `${String(h).padStart(2,'0')}:00`,
+                                `${String(h).padStart(2,'0')}:30`
+                              ]).flat().map(time => (
+                                <option key={time} value={time}>{time}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              type={task.noteType === 'date' ? 'date' : 'text'}
+                              value={task.note || ''}
+                              onChange={e => onTaskNoteChange(vehicle.id, task.id, e.target.value)}
+                              placeholder="..."
+                              onClick={e => e.stopPropagation()}
+                              style={task.noteType === 'date' ? { width: '160px' } : {}}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="add-task-row" style={{ marginTop: '16px' }}>
+            <input
+              value={newTask}
+              onChange={e => setNewTask(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t.customTaskPlaceholder}
+            />
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={handleAddTask}
+              disabled={translating || !newTask.trim()}
+            >
+              {translating ? t.translating : t.add}
+            </button>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-danger" onClick={() => onDelete(vehicle.id)}>{t.delete}</button>
+          {!vehicle.delivered && onDeliver && (
+            <button className="btn" style={{ background: '#34a853', color: '#fff' }} onClick={() => onDeliver(vehicle.id)}>{t.deliverBtn}</button>
+          )}
+          <button className="btn btn-secondary" onClick={() => onEdit(vehicle)}>{t.edit}</button>
+          <button className="btn btn-primary" onClick={onClose}>{t.close}</button>
+        </div>
+      </div>
+      {zoomImage && (
+        <div onClick={() => setZoomImage(null)} style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: 300, cursor: 'pointer', padding: '20px'
+        }}>
+          <img src={zoomImage} alt="" style={{ maxWidth: '90vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: '8px' }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==================== Delivered List ====================
+function DeliveredList({ vehicles, t, lang, onRestore, onSelect }) {
+  if (vehicles.length === 0) {
+    return <div style={{ padding: '40px 20px', textAlign: 'center', color: '#999' }}>{t.noDelivered}</div>;
+  }
+  return (
+    <div className="vehicle-list" style={{ padding: '20px' }}>
+      {vehicles.map(v => {
+        const totalTasks = v.tasks ? v.tasks.length : 0;
+        const doneTasks = v.tasks ? v.tasks.filter(t => t.done).length : 0;
+        const badges = getTypeBadges(v.types, t);
+        return (
+          <div key={v.id} className="vehicle-card" style={{ opacity: 0.7 }}>
+            <div className="vehicle-card-image" onClick={() => onSelect(v)}>
+              {v.image ? <img src={v.image} alt="" /> : <span>No Image</span>}
+            </div>
+            <div className="vehicle-card-body" onClick={() => onSelect(v)}>
+              <div className="vehicle-card-header">
+                <span className="vehicle-card-title">{v.manufacturer} - {v.chassisNumber}</span>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ background: '#e6f4ea', color: '#137333', padding: '2px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: 500 }}>
+                    {t.delivered}
+                  </span>
+                  {badges.map((b, i) => (
+                    <span key={i} className={b.cls}>{b.label}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="vehicle-card-info">
+                <span>{t.customer}: {v.customer || '-'}</span>
+                <span>{t.deliveredDate}: {v.deliveredAt ? formatDateShort(v.deliveredAt) : '-'}</span>
+                <span>{t.checklist}: {doneTasks}/{totalTasks}</span>
+              </div>
+              <div className="date-meta">
+                {t.registeredDate}: {v.createdAt ? formatDateShort(v.createdAt) : '-'}
+                {v.deliveredAt && <span style={{ marginLeft: '12px' }}>{t.completedDate}: {formatDateShort(v.deliveredAt)}</span>}
+              </div>
+            </div>
+            <button className="btn btn-sm btn-secondary" onClick={(e) => { e.stopPropagation(); onRestore(v.id); }}>{t.restoreBtn}</button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ==================== Error Boundary ====================
+class ErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false, error: null }; }
+  static getDerivedStateFromError(error) { return { hasError: true, error }; }
+  componentDidCatch(error, info) { console.error('React Error:', error, info); }
+  render() {
+    if (this.state.hasError) {
+      return React.createElement('div', { style: { padding: '40px', textAlign: 'center' } },
+        React.createElement('h2', null, 'エラーが発生しました'),
+        React.createElement('p', { style: { color: '#888' } }, String(this.state.error)),
+        React.createElement('button', {
+          className: 'btn btn-primary',
+          onClick: () => { localStorage.removeItem('truckScheduleVehicles'); window.location.reload(); },
+          style: { marginTop: '16px' }
+        }, 'データをリセットして再読み込み'),
+        React.createElement('button', {
+          className: 'btn btn-secondary',
+          onClick: () => { this.setState({ hasError: false }); },
+          style: { marginTop: '16px', marginLeft: '8px' }
+        }, '再試行')
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// ==================== Render ====================
+ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><App /></ErrorBoundary>);
+</script>
+</body>
+</html>
